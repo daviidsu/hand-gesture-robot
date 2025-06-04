@@ -7,7 +7,7 @@ import keyboard  # pip install keyboard  (for quick teleop test)
 
 from gesture_action_mapper import gesture_to_action, MacroAction
 from discrete_wrapper import DiscreteEEWrapper
-from pid_cartesian import CartesianPID
+from pid import CartesianPID
 
 # -------------------------------------------------------------
 # 1) Create the task with an OSC_POSITION controller
