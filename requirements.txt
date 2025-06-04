@@ -1,0 +1,22 @@
+# Hand Gesture Robot Control System
+# Requirements for running the full simulation
+
+# Core dependencies
+numpy>=1.19.0,<2.0.0
+robosuite>=1.4.0
+keyboard>=0.13.5
+
+# Optional dependencies for enhanced functionality
+# Uncomment if you add computer vision for real hand gesture recognition
+# opencv-python>=4.5.0
+# mediapipe>=0.8.0
+
+# Development and testing dependencies
+# pytest>=6.0.0
+# black>=21.0.0
+# flake8>=3.8.0
+
+# Note: 
+# - Use Python 3.7+ for best compatibility
+# - On Apple Silicon Macs, you may need to use conda for numpy installation
+# - For robosuite, you may need additional system dependencies (see robosuite docs) 
