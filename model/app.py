@@ -8,8 +8,21 @@ from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 import threading
 import time
+import logging
 
 app = Flask(__name__)
+
+#POSES 
+# Closed_Fist
+# Open_Palm
+# ILoveYou
+# Thumb_Up
+# Thumb_Down
+# Pointing_Up
+
+# Disable Flask's default request logging
+log = logging.getLogger('werkzeug')
+log.setLevel(logging.ERROR)
 
 class GestureRecognizer:
     def __init__(self, model_path='gesture_model.task'):
@@ -33,6 +46,10 @@ class GestureRecognizer:
         self.latest_frame = None
         self.frame_timestamp = 0
         
+        # State tracking for gesture changes
+        self.previous_state = ("no hand detected", "no hand detected")
+        self.current_state = ("no hand detected", "no hand detected")
+        
         # Drawing utilities
         self.mp_hands = mp.solutions.hands
         self.mp_drawing = mp.solutions.drawing_utils
@@ -41,6 +58,34 @@ class GestureRecognizer:
     def _result_callback(self, result, output_image, timestamp_ms):
         """Callback function for gesture recognition results"""
         self.latest_result = result
+        self._update_gesture_state(result)
+        
+    def _update_gesture_state(self, result):
+        """Update gesture state and output changes to console"""
+        # Initialize state as no hands detected
+        hand1_gesture = "no hand detected"
+        hand2_gesture = "no hand detected"
+        
+        if result and result.gestures:
+            # Process up to 2 hands
+            for i, hand_gestures in enumerate(result.gestures):
+                if hand_gestures and len(hand_gestures) > 0:
+                    # Get the highest confidence gesture for this hand
+                    best_gesture = max(hand_gestures, key=lambda g: g.score)
+                    gesture_name = best_gesture.category_name
+                    
+                    if i == 0:
+                        hand1_gesture = gesture_name
+                    elif i == 1:
+                        hand2_gesture = gesture_name
+        
+        # Update current state
+        self.current_state = (hand1_gesture, hand2_gesture)
+        
+        # Check for state change and output to console
+        if self.current_state != self.previous_state:
+            print(f"Gesture state changed: {self.current_state}")
+            self.previous_state = self.current_state
         
     def draw_landmarks_on_frame(self, frame, result):
         """Draw hand landmarks and gestures on frame"""
