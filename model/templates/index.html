@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediaPipe Gesture Recognition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .video-section {
+            background: #fff;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .video-container {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        #video-feed {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .data-section {
+            background: #fff;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            font-weight: 500;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .gesture-item {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .gesture-name {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .gesture-confidence {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .confidence-bar {
+            background: rgba(255, 255, 255, 0.3);
+            height: 6px;
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            background: white;
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .landmarks-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .hand-landmarks {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .hand-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .landmark {
+            font-size: 0.8em;
+            color: #666;
+            margin: 2px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .status {
+            text-align: center;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info-panel {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤏 MediaPipe Gesture Recognition</h1>
+        
+        <div class="info-panel">
+            <strong>Instructions:</strong> Show your hand(s) to the camera to see gesture recognition and hand landmarks in real-time. The system can detect multiple hands simultaneously.
+        </div>
+
+        <div id="status" class="status disconnected">Initializing...</div>
+
+        <div class="main-content">
+            <div class="video-section">
+                <h2 class="section-title">📹 Live Camera Feed</h2>
+                <div class="video-container">
+                    <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Video Feed">
+                </div>
+            </div>
+
+            <div class="data-section">
+                <h2 class="section-title">👋 Gesture Recognition</h2>
+                <div id="gestures-container">
+                    <div class="loading">Waiting for gesture data...</div>
+                </div>
+
+                <h2 class="section-title">📍 Hand Landmarks</h2>
+                <div id="landmarks-container" class="landmarks-container">
+                    <div class="loading">Waiting for landmark data...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isConnected = false;
+        
+        function updateStatus(connected) {
+            const statusElement = document.getElementById('status');
+            isConnected = connected;
+            
+            if (connected) {
+                statusElement.className = 'status connected';
+                statusElement.textContent = '✅ Connected - Camera and gesture recognition active';
+            } else {
+                statusElement.className = 'status disconnected';
+                statusElement.textContent = '❌ Disconnected - Checking connection...';
+            }
+        }
+
+        function updateGestures(gestureData) {
+            const container = document.getElementById('gestures-container');
+            
+            if (!gestureData.gestures || gestureData.gestures.length === 0) {
+                container.innerHTML = '<div class="loading">No hands detected</div>';
+                return;
+            }
+
+            let html = '';
+            gestureData.gestures.forEach((handGestures, handIndex) => {
+                if (handGestures.length > 0) {
+                    const gesture = handGestures[0]; // Get the most confident gesture
+                    const confidence = Math.round(gesture.confidence * 100);
+                    
+                    html += `
+                        <div class="gesture-item">
+                            <div class="gesture-name">Hand ${handIndex + 1}: ${gesture.category}</div>
+                            <div class="gesture-confidence">Confidence: ${confidence}%</div>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: ${confidence}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            container.innerHTML = html || '<div class="loading">No gestures recognized</div>';
+        }
+
+        function updateLandmarks(gestureData) {
+            const container = document.getElementById('landmarks-container');
+            
+            if (!gestureData.landmarks || gestureData.landmarks.length === 0) {
+                container.innerHTML = '<div class="loading">No hand landmarks detected</div>';
+                return;
+            }
+
+            let html = '';
+            gestureData.landmarks.forEach((handLandmarks, handIndex) => {
+                html += `<div class="hand-landmarks">`;
+                html += `<div class="hand-title">Hand ${handIndex + 1} Landmarks (${handLandmarks.length} points)</div>`;
+                
+                // Show only key landmarks to avoid clutter
+                const keyLandmarks = [0, 4, 8, 12, 16, 20]; // Wrist, thumb tip, index tip, middle tip, ring tip, pinky tip
+                const landmarkNames = ['Wrist', 'Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
+                
+                keyLandmarks.forEach((idx, i) => {
+                    if (idx < handLandmarks.length) {
+                        const landmark = handLandmarks[idx];
+                        html += `<div class="landmark">${landmarkNames[i]}: (${landmark.x.toFixed(3)}, ${landmark.y.toFixed(3)}, ${landmark.z.toFixed(3)})</div>`;
+                    }
+                });
+                
+                html += `</div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function fetchGestureData() {
+            fetch('/gesture_data')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    updateStatus(true);
+                    updateGestures(data);
+                    updateLandmarks(data);
+                })
+                .catch(error => {
+                    console.error('Error fetching gesture data:', error);
+                    updateStatus(false);
+                });
+        }
+
+        // Check video feed connection
+        function checkVideoFeed() {
+            const img = document.getElementById('video-feed');
+            img.onload = () => updateStatus(true);
+            img.onerror = () => updateStatus(false);
+        }
+
+        // Initialize
+        updateStatus(false);
+        checkVideoFeed();
+        
+        // Fetch gesture data every 100ms for smooth updates
+        setInterval(fetchGestureData, 100);
+        
+        // Check video feed every 5 seconds
+        setInterval(checkVideoFeed, 5000);
+    </script>
+</body>
+</html> 
